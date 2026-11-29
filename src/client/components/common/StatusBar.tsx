@@ -1,3 +1,4 @@
+import { GoalNotifications } from './GoalNotifications';
 import type { ComponentChildren } from 'preact';
 import s from './StatusBar.module.css';
 
@@ -16,7 +17,10 @@ export function StatusBar({ dot, text, right }: Props) {
         <span class={s.dot} style={{ background: dot }}></span>
         {text && <span class={s.text}>{text}</span>}
       </div>
-      {right}
+      <div class={s.actions}>
+        {right}
+        <GoalNotifications />
+      </div>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
-import styles from './Footer.module.css';
+import styles from './StatusBar.module.css';
+import { Icon } from './Icon';
 
 export function GoalNotifications() {
   const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
@@ -54,6 +55,7 @@ export function GoalNotifications() {
         if (enabled) await sub.unsubscribe();
       }
       setEnabled(!enabled);
+      setMessage(enabled ? 'Notificações desativadas.' : 'Notificações ativadas neste aparelho.');
     } catch {
       setMessage('Não foi possível atualizar os alertas. Tente novamente.');
     } finally {
@@ -61,21 +63,53 @@ export function GoalNotifications() {
     }
   }
 
-  if (!supported)
-    return /iPhone|iPad/i.test(navigator.userAgent) ? (
-      <span>Para receber gols, adicione o site à Tela de Início e abra pelo ícone.</span>
-    ) : null;
   return (
-    <div>
+    <>
       <button
         type="button"
-        class={styles.alertButton}
-        disabled={!registration || busy}
-        onClick={() => void toggle()}
+        class={styles.bell}
+        aria-label="Notificações de gol"
+        title="Notificações de gol"
+        popovertarget="alertas-de-gol"
+        onClick={() => {
+          if (registration) setMessage('');
+        }}
       >
-        {enabled ? 'Desativar notificações de gol' : 'Ativar notificações de gol'}
+        <Icon name="bell" size="19px" strokeWidth={1.8} />
+        {enabled && <span class={styles.activeDot} />}
       </button>
-      {message && <div role="status">{message}</div>}
-    </div>
+      <div
+        id="alertas-de-gol"
+        popover="auto"
+        class={styles.panel}
+        role="dialog"
+        aria-label="Notificações de gol"
+      >
+        {supported ? (
+          <>
+            <strong>
+              {enabled
+                ? 'Quer desativar as notificações de gol?'
+                : 'Quer receber notificações de gol neste aparelho?'}
+            </strong>
+            <div class={styles.choices}>
+              <button type="button" disabled={busy || !registration} onClick={() => void toggle()}>
+                {enabled ? 'Sim, desativar' : 'Sim, ativar'}
+              </button>
+              <button type="button" popovertarget="alertas-de-gol" popovertargetaction="hide">
+                Agora não
+              </button>
+            </div>
+          </>
+        ) : (
+          <strong>
+            {/iPhone|iPad/i.test(navigator.userAgent)
+              ? 'Para receber gols, adicione o site à Tela de Início e abra pelo ícone.'
+              : 'Este navegador não oferece notificações de gol.'}
+          </strong>
+        )}
+        {message && <p role="status">{message}</p>}
+      </div>
+    </>
   );
 }

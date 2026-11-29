@@ -1,5 +1,6 @@
 // Ícones desenhados (setas e símbolos Unicode viram emoji no iOS).
 const ICONS = {
+  bell: 'M18 9a6 6 0 0 0-12 0c0 6-2 7-3 9h18c-1-2-3-3-3-9ZM10 21a2.5 2.5 0 0 0 4 0',
   prev: 'M15 5l-7 7 7 7',
   next: 'M9 5l7 7-7 7',
   close: 'M6 6l12 12M18 6L6 18',

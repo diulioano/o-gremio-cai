@@ -55,3 +55,23 @@ test('entrega o placar como notificação do sistema com a página fechada', asy
     await context.close();
   }
 });
+
+test('sininho do topo pergunta antes de pedir permissão', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(Notification, 'requestPermission', { value: () => Promise.resolve('denied') });
+  });
+  for (const path of ['/', '/remo']) {
+    await page.goto(path);
+    const bell = page.getByRole('button', { name: 'Notificações de gol' });
+    const dialog = page.getByRole('dialog', { name: 'Notificações de gol' });
+    await bell.click();
+    await expect(dialog).toContainText('Quer receber notificações de gol neste aparelho?');
+    await dialog.getByRole('button', { name: 'Agora não' }).click();
+    await expect(dialog).toBeHidden();
+    await bell.click();
+    await dialog.getByRole('button', { name: 'Sim, ativar' }).click();
+    await expect(dialog.getByRole('status')).toContainText('permita notificações');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+  }
+});
