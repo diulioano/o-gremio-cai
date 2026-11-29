@@ -20,7 +20,6 @@ import { StatusBar } from '../common/StatusBar';
 import { VoteButton } from '../common/VoteButton';
 import { VoteSheet } from '../common/VoteSheet';
 import { CrowdLine } from './CrowdLine';
-import { GoalBanner } from './GoalBanner';
 import { MatchesPanel } from './MatchesPanel';
 import { PinnedVerdictBar } from './PinnedVerdictBar';
 import { ShareSheet } from './ShareSheet';
@@ -44,7 +43,7 @@ export function TeamPage({
   slug,
   data: { raw, err, now, P },
   real,
-  liveGoals: { goalTeams, goalMatches, goalEvents, dismissEvent, muted, toggleMute },
+  liveGoals: { goalTeams, goalMatches, muted, toggleMute },
   viewport: { width, mobile, wide },
   beforeDataUpdateRef,
 }: Props) {
@@ -82,14 +81,6 @@ export function TeamPage({
   const goRound = (r: number) => {
     setRound(r);
     document.getElementById('jogos')?.scrollIntoView({ behavior: 'smooth' });
-  };
-
-  const goMatch = (matchId: number, matchRound: number) => {
-    setRound(matchRound);
-    requestAnimationFrame(() => {
-      const target = document.querySelector(`[data-match="${matchId}"]`) ?? document.getElementById('jogos');
-      target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    });
   };
 
   return (
@@ -147,14 +138,6 @@ export function TeamPage({
       </main>
 
       <Footer currentSlug={slug} />
-
-      <GoalBanner
-        events={goalEvents}
-        pin={pin}
-        mobile={mobile}
-        onGoMatch={goMatch}
-        onDismiss={dismissEvent}
-      />
 
       {pin && v && (
         <PinnedVerdictBar

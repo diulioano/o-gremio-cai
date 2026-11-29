@@ -1,3 +1,4 @@
+import { GoalNotifications } from './GoalNotifications';
 import { N_SIM } from '../../../domain/simulate';
 import { TEAM_SLUGS, TEAMS, ask, type TeamSlug } from '../../../shared/teams';
 import s from './Footer.module.css';
@@ -32,6 +33,7 @@ export function Footer({ currentSlug }: Props) {
           ),
         )}
       </nav>
+      <GoalNotifications />
       <strong class={s.disclaimer}>Site não oficial, feito por torcedor.</strong>
       <span>
         Dados:{' '}

@@ -35,6 +35,7 @@
     "wrangler": "^4.156.0"
   },
   "dependencies": {
+    "@block65/webcrypto-web-push": "^2.0.0",
     "preact": "^10.29.8"
   }
 }

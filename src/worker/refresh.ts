@@ -1,3 +1,4 @@
+import { deliverGoals, queueGoals } from './push';
 // Cron de minuto em minuto: o único que consulta a football-data.org.
 // Com jogo ao vivo consulta todo minuto; fora de jogo, só no minuto 0 de cada hora.
 // Grava no KV só se os jogos mudaram ou se venceu o pulso (o limite grátis é 1.000 gravações/dia).
@@ -27,7 +28,9 @@ export async function refresh(env: Env, t: number): Promise<void> {
   // A página projeta o minuto a partir de `fetchedAt`, então o valor guardado no último pulso continua valendo.
   const changed = !snap || matchesKey(snap) !== matchesKey(next);
   const beat = isLiveWindow(next.matches, t) ? HEARTBEAT_LIVE_MS : HEARTBEAT_IDLE_MS;
+  if (changed) await queueGoals(env.DB, snap, next);
   if (changed || t - snap.fetchedAt >= beat) await env.CACHE.put(CACHE_KEY, JSON.stringify(next));
+  if (live || changed) await deliverGoals(env.DB, t);
 }
 
 const matchesKey = (d: DataPayload): string =>

@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
-import { detectGoalEvents, type GoalEvent, type GoalTone } from '../../domain/live';
+import { detectGoalEvents, type GoalTone } from '../../domain/live';
 import type { SimulationResult } from '../../domain/simulate';
 import type { DataPayload } from '../../shared/api';
 import { playCrowdRoar, playGoalSound, unlockGoalAudio } from '../lib/goalAudio';
 
 export const GOAL_STINGER_MS = 3150;
 const FLASH_MS = 3200;
-const TOAST_MS = 6500;
 const MUTE_KEY = 'vaicair:mute';
 
 function loadMuted(): boolean {
@@ -24,16 +23,13 @@ export interface MatchGoalMark {
 
 const EMPTY_TEAMS: ReadonlySet<number> = new Set();
 const EMPTY_MATCHES: ReadonlyMap<number, MatchGoalMark> = new Map();
-const EMPTY_EVENTS: readonly GoalEvent[] = [];
 
 /** Detecta gols novos no polling ao vivo, coordena stinger central, destaques na tabela/confronto, toast e áudio. */
 export function useLiveGoals(raw: DataPayload | null, gid: number | null, res: SimulationResult | null) {
   const prevRawRef = useRef<DataPayload | null>(null);
   const prevResRef = useRef<SimulationResult | null>(null);
-  const [stinger, setStinger] = useState<GoalEvent | null>(null);
   const [goalTeams, setGoalTeams] = useState<ReadonlySet<number>>(EMPTY_TEAMS);
   const [goalMatches, setGoalMatches] = useState<ReadonlyMap<number, MatchGoalMark>>(EMPTY_MATCHES);
-  const [goalEvents, setGoalEvents] = useState<readonly GoalEvent[]>(EMPTY_EVENTS);
   const [muted, setMuted] = useState(loadMuted);
   const mutedRef = useRef(muted);
   const clearTimersRef = useRef<(() => void) | null>(null);
@@ -70,10 +66,6 @@ export function useLiveGoals(raw: DataPayload | null, gid: number | null, res: S
     });
   }, []);
 
-  const dismissEvent = useCallback((matchId: number, side: 'h' | 'a') => {
-    setGoalEvents((list) => list.filter((e) => !(e.matchId === matchId && e.side === side)));
-  }, []);
-
   useEffect(() => {
     const events = detectGoalEvents(prevRawRef.current, raw, {
       gid,
@@ -86,28 +78,18 @@ export function useLiveGoals(raw: DataPayload | null, gid: number | null, res: S
     if (!lead) return;
 
     clearTimersRef.current?.();
-    setStinger(lead);
     setGoalTeams(new Set(events.map((e) => e.scorerId)));
     setGoalMatches(new Map(events.map((e) => [e.matchId, { side: e.side, tone: e.tone }])));
-    setGoalEvents(events);
     if (!mutedRef.current) playGoalSound(lead.tone, lead.self || lead.zoneFlip != null);
 
-    const stingerTimer = setTimeout(() => {
-      setStinger(null);
-    }, GOAL_STINGER_MS);
     const flashTimer = setTimeout(() => {
       setGoalTeams(EMPTY_TEAMS);
       setGoalMatches(EMPTY_MATCHES);
     }, FLASH_MS);
-    const toastTimer = setTimeout(() => {
-      setGoalEvents(EMPTY_EVENTS);
-    }, TOAST_MS);
     clearTimersRef.current = () => {
-      clearTimeout(stingerTimer);
       clearTimeout(flashTimer);
-      clearTimeout(toastTimer);
     };
   }, [raw, gid, res]);
 
-  return { stinger, goalTeams, goalMatches, goalEvents, dismissEvent, muted, toggleMute };
+  return { goalTeams, goalMatches, muted, toggleMute };
 }

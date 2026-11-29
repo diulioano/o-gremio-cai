@@ -1,3 +1,4 @@
+﻿import { env as workerEnv } from 'cloudflare:workers';
 // Cron de atualização: specs/002-atualizacao-por-minuto/contracts/scheduled.md.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CACHE_KEY, slim, type FdResponse } from '../../src/worker/data';
@@ -36,7 +37,7 @@ function fakeEnv(token: string, cached?: DataPayload) {
       return Promise.resolve();
     },
   };
-  const env = { FOOTBALL_DATA_TOKEN: token, CACHE } as unknown as Env;
+  const env = { FOOTBALL_DATA_TOKEN: token, DB: workerEnv.DB, CACHE } as unknown as Env;
   return {
     env,
     store,

@@ -1,3 +1,4 @@
+import { pushSettings } from './push';
 import { isTeamSlug } from '../shared/teams';
 import { crest, isCrestPath } from './crest';
 import { getData } from './data';
@@ -14,6 +15,7 @@ export default {
     const url = new URL(req.url);
     const old = url.hostname.endsWith('.diuliano.com') ? OLD_HOST.exec(url.hostname) : null;
     if (old) return Response.redirect(`${SITE}/${isTeamSlug(old[1]) ? old[1] : ''}`, 301);
+    if (url.pathname === '/api/push') return pushSettings(req, env);
     if (url.pathname === '/api/data') return getData(env, ctx);
     if (url.pathname === '/api/votes') return votes(req, env);
     if (isCrestPath(url.pathname)) return crest(url.pathname);

@@ -2,8 +2,6 @@ import { useMemo, useRef } from 'preact/hooks';
 import { simulate } from '../domain/simulate';
 import { TEAMS, type TeamSlug } from '../shared/teams';
 import { HomePage } from './components/home/HomePage';
-import { GoalBanner } from './components/team/GoalBanner';
-import { GoalStinger } from './components/team/GoalStinger';
 import { TeamPage } from './components/team/TeamPage';
 import { useLiveGoals } from './hooks/useLiveGoals';
 import { useMatchData } from './hooks/useMatchData';
@@ -31,17 +29,8 @@ export function App({ slug }: { slug: TeamSlug | null }) {
           beforeDataUpdateRef={beforeDataUpdateRef}
         />
       ) : (
-        <>
-          <HomePage data={data} real={real} viewport={viewport} />
-          <GoalBanner
-            events={liveGoals.goalEvents}
-            pin={null}
-            mobile={viewport.mobile}
-            onDismiss={liveGoals.dismissEvent}
-          />
-        </>
+        <HomePage data={data} real={real} viewport={viewport} />
       )}
-      <GoalStinger event={liveGoals.stinger} mobile={viewport.mobile} />
     </div>
   );
 }

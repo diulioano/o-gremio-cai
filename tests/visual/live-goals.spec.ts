@@ -1,46 +1,57 @@
-import { expect, test } from '@playwright/test';
-import { POLL_MS } from '../../src/domain/live';
-import fixture from '../domain/fixtures/demo-payload.json' with { type: 'json' };
+﻿import { mkdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { chromium, expect, test } from '@playwright/test';
 
-test.use({ reducedMotion: 'no-preference' });
-
-for (const path of ['/', '/remo']) {
-  test(`mostra o gol de outra partida em ${path}`, async ({ page }) => {
-    const match = fixture.matches.find((m) => m.h.tla === 'SAO' && m.status === 'TIMED');
-    if (!match) throw new Error('Partida de teste indisponível');
-
-    let homeGoals = 0;
-    await page.route('**/api/data', (route) =>
-      route.fulfill({
-        json: {
-          ...fixture,
-          matches: fixture.matches.map((m) =>
-            m.id === match.id ? { ...m, status: 'IN_PLAY', hs: homeGoals, as: 0 } : m,
-          ),
-        },
-      }),
-    );
-    await page.route('**/api/votes**', (route) => route.fulfill({ json: { open: false, total: 0 } }));
-    await page.clock.install();
-    await page.goto(path);
-    await expect(page.getByText('Dados de demonstração', { exact: false })).toBeVisible();
-    const banner = page.getByRole('status').filter({ hasText: 'GOL' });
-    const stinger = page.getByText(`Rodada ${match.md} · Ao vivo`, { exact: true });
-    await expect(stinger).toHaveCount(0);
-    await expect(banner).toHaveCount(0);
-
-    homeGoals = 1;
-    await page.clock.fastForward(POLL_MS);
-    await expect(stinger).toBeVisible();
-    await expect(banner).toContainText('1×0');
-    await expect(banner).toContainText(match.h.name);
-
-    await page.clock.runFor(2500);
-    await expect(stinger).toBeVisible();
-
-    if (path === '/remo') {
-      await banner.getByRole('button', { name: /São Paulo/ }).click();
-      await expect(page.locator(`[data-match="${match.id}"]`)).toBeInViewport();
-    }
+test('entrega o placar como notificação do sistema com a página fechada', async ({ viewport, baseURL }) => {
+  if (!baseURL) throw new Error('Origem de teste ausente');
+  const profile = test.info().outputPath('browser');
+  await mkdir(join(profile, 'Default'), { recursive: true });
+  await writeFile(
+    join(profile, 'Default', 'Preferences'),
+    JSON.stringify({
+      profile: { content_settings: { exceptions: { notifications: { [baseURL + ',*']: { setting: 1 } } } } },
+    }),
+  );
+  const context = await chromium.launchPersistentContext(profile, {
+    channel: 'chromium',
+    baseURL,
+    viewport,
+    permissions: ['notifications'],
   });
-}
+  try {
+    const page = await context.newPage();
+    await context.grantPermissions(['notifications'], { origin: baseURL });
+    await page.goto('/remo');
+    await page.evaluate(async () => {
+      await navigator.serviceWorker.ready;
+    });
+    const probe = await context.newPage();
+    await probe.goto('/placar.svg');
+    const cdp = await context.newCDPSession(probe);
+    const registered = new Promise<string>((resolve) => {
+      cdp.on('ServiceWorker.workerRegistrationUpdated', ({ registrations }) => {
+        const worker = registrations.find((r) => r.scopeURL === baseURL + '/');
+        if (worker) resolve(worker.registrationId);
+      });
+    });
+    await cdp.send('ServiceWorker.enable');
+    const registrationId = await registered;
+    await page.close();
+    const goal = { matchId: 42, title: 'Gol · São Paulo', body: 'São Paulo 1 × 0 Flamengo · 73′' };
+    await cdp.send('ServiceWorker.deliverPushMessage', {
+      origin: baseURL,
+      registrationId,
+      data: JSON.stringify(goal),
+    });
+    await expect
+      .poll(() =>
+        probe.evaluate(async () => {
+          const reg = await navigator.serviceWorker.ready;
+          return (await reg.getNotifications()).map((n) => [n.title, n.body, n.tag]);
+        }),
+      )
+      .toContainEqual([goal.title, goal.body, 'gol-42']);
+  } finally {
+    await context.close();
+  }
+});
