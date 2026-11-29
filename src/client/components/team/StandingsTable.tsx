@@ -1,3 +1,4 @@
+﻿import { libertadores2027 } from '../../../domain/libertadores';
 import { pctLabel } from '../../../domain/format';
 import type { SimulationResult } from '../../../domain/simulate';
 import { cx } from '../../lib/cx';
@@ -34,6 +35,7 @@ function rows(
   const realPos: Record<number, number> = {};
   real?.table.forEach((t, i) => (realPos[t.id] = i + 1));
   const n = res.table.length;
+  const { groups, preliminary } = libertadores2027(res.table);
   return res.table.map((t, i) => {
     const pos = i + 1,
       z4 = pos > n - 4,
@@ -48,7 +50,13 @@ function rows(
       delta: isSim && dlt ? dlt : null,
       live: res.live[t.id] ?? null,
       goal: !!goalTeams?.has(t.id),
-      zone: pos <= 4 ? 'var(--accent)' : pos <= 6 ? PRE_LIBERTADORES : z4 ? 'var(--danger)' : 'transparent',
+      zone: groups.has(t.id)
+        ? 'var(--accent)'
+        : preliminary.has(t.id)
+          ? PRE_LIBERTADORES
+          : z4
+            ? 'var(--danger)'
+            : 'transparent',
       bg: self
         ? 'color-mix(in srgb, var(--accent) 12%, var(--surface))'
         : z4
@@ -165,7 +173,7 @@ export function StandingsTable({
       </div>
       <div class={s.legend}>
         <span class={s.key}>
-          <span class={s.swatch} style={{ background: 'var(--accent)' }}></span>Libertadores
+          <span class={s.swatch} style={{ background: 'var(--accent)' }}></span>Libertadores · fase de grupos
         </span>
         <span class={s.key}>
           <span class={s.swatch} style={{ background: PRE_LIBERTADORES }}></span>Pré-Libertadores
@@ -174,6 +182,10 @@ export function StandingsTable({
           <span class={s.swatch} style={{ background: 'var(--danger)' }}></span>Z4 · rebaixamento
         </span>
       </div>
+      <p class={ty.note}>
+        Projeção para 2027. Se permanecer na Série A, o Grêmio vai à fase de grupos pela Copa do Brasil. Se
+        cair, a vaga passa ao Brasileirão.
+      </p>
     </section>
   );
 }
