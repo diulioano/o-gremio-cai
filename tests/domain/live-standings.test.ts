@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectGoalTeams } from '../../src/domain/live';
+import { detectGoalEvents, detectGoalTeams } from '../../src/domain/live';
 import { pctLabel } from '../../src/domain/format';
 import { prepare } from '../../src/domain/prepare';
 import { computeTable, simulate } from '../../src/domain/simulate';
@@ -162,7 +162,7 @@ describe('pontuação ao vivo — invariantes do domínio', () => {
   });
 });
 
-describe('detectGoalTeams', () => {
+describe('detectGoalTeams e detectGoalEvents', () => {
   it('detecta apenas gols novos em jogos ao vivo entre payloads consecutivos', () => {
     const m0: SlimMatch = { ...match(1, 10, 20, [0, 0], 'IN_PLAY'), id: 50 };
     const m1: SlimMatch = { ...m0, hs: 1, as: 0 };
@@ -174,5 +174,60 @@ describe('detectGoalTeams', () => {
     expect(detectGoalTeams(payload([m0]), payload([m1]))).toEqual([10]);
     expect(detectGoalTeams(payload([m1]), payload([m2]))).toEqual([20]);
     expect(detectGoalTeams(payload([m2]), payload([mFin]))).toEqual([]);
+  });
+
+  it('ignora gol anulado pelo VAR (placar recuando) e ordena múltiplos gols priorizando o time da página', () => {
+    const mA0: SlimMatch = { ...match(31, 10, 20, [1, 0], 'IN_PLAY'), id: 100 };
+    const mB0: SlimMatch = { ...match(31, 30, 40, [0, 0], 'IN_PLAY'), id: 101 };
+    // VAR anula gol no jogo A (1x0 -> 0x0)
+    const mAVar: SlimMatch = { ...mA0, hs: 0, as: 0 };
+    expect(
+      detectGoalEvents(payload([mA0]), payload([mAVar]), { gid: 10, prevRes: null, nextRes: null }),
+    ).toEqual([]);
+
+    // Dois gols no mesmo poll: jogo B (neutro) e jogo A (time da página 20 sofre gol -> bad)
+    const mA1: SlimMatch = { ...mA0, hs: 2, as: 0 };
+    const mB1: SlimMatch = { ...mB0, hs: 1, as: 0 };
+    const evs = detectGoalEvents(payload([mB0, mA0]), payload([mB1, mA1]), {
+      gid: 20,
+      prevRes: null,
+      nextRes: null,
+    });
+    expect(evs).toHaveLength(2);
+    // Jogo do time da página (id 20) vem primeiro, com tom 'bad' por ter sofrido gol
+    expect(evs[0]).toMatchObject({ matchId: 100, scorerId: 10, side: 'h', self: true, tone: 'bad' });
+    expect(evs[1]).toMatchObject({
+      matchId: 101,
+      scorerId: 30,
+      side: 'h',
+      self: false,
+      tone: 'neutral',
+      deltaPct: null,
+      deltaPos: null,
+    });
+  });
+
+  it('calcula deltaPct, deltaPos e zoneFlip (saiu do Z4) cruzando dois SimulationResult', () => {
+    // 6 times (corte em 2; 3..6 caem). Time 3 está em 3º (Z4) com 0 pts e vira seu jogo ao vivo para ir a 3 pts (2º, fora do Z4).
+    const base = [match(1, 1, 5, [2, 0], 'FINISHED'), match(1, 2, 6, [1, 0], 'FINISHED')];
+    const m0: SlimMatch = { ...match(2, 3, 4, [0, 1], 'IN_PLAY'), id: 200 };
+    const m1: SlimMatch = { ...m0, hs: 2, as: 1 };
+    const p0 = payload([...base, m0]);
+    const p1 = payload([...base, m1]);
+    const r0 = simulate(prepare(p0, null), {});
+    const r1 = simulate(prepare(p1, null), {});
+
+    const [ev] = detectGoalEvents(p0, p1, { gid: 3, prevRes: r0, nextRes: r1 });
+    expect(ev).toMatchObject({
+      matchId: 200,
+      scorerId: 3,
+      side: 'h',
+      goalsAdded: 2,
+      self: true,
+      zoneFlip: 'left-z4',
+      tone: 'good',
+    });
+    expect(ev?.deltaPos).toBeGreaterThan(0);
+    expect(ev?.deltaPct).toBeLessThan(0);
   });
 });

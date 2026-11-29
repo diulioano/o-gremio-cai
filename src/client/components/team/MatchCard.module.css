@@ -55,6 +55,12 @@
   letter-spacing: 0.08em;
 }
 
+.clock {
+  color: var(--danger);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
 .pickTag {
   display: flex;
   align-items: center;
@@ -105,4 +111,36 @@
   font-weight: 800;
   font-size: 1.2rem;
   font-variant-numeric: tabular-nums;
+}
+
+.goalGood {
+  --goal-tone: var(--safe);
+  border-color: var(--safe);
+  background: color-mix(in srgb, var(--safe) 10%, var(--surface));
+}
+
+.goalBad {
+  --goal-tone: var(--danger);
+  border-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 10%, var(--surface));
+}
+
+.goalNeutral {
+  --goal-tone: var(--accent);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+}
+
+.goalBadge {
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 0.66rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  background: var(--goal-tone, var(--safe));
+  color: #07090d;
+}
+
+.scoreGoal {
+  color: var(--goal-tone, var(--safe));
 }

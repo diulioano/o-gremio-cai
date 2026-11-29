@@ -1,25 +1,26 @@
-import { useMemo, useRef, useState } from 'preact/hooks';
+import type { RefObject } from 'preact';
+import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { incompleteRounds } from '../../../domain/predictions';
-import { simulate } from '../../../domain/simulate';
+import { simulate, type SimulationResult } from '../../../domain/simulate';
 import { shareCard } from '../../../domain/share';
 import { verdict } from '../../../domain/verdict';
 import { TEAMS, type TeamSlug } from '../../../shared/teams';
 import { useFlipRows } from '../../hooks/useFlipRows';
-import { useLiveGoals } from '../../hooks/useLiveGoals';
-import { useMatchData } from '../../hooks/useMatchData';
+import type { useLiveGoals } from '../../hooks/useLiveGoals';
+import type { useMatchData } from '../../hooks/useMatchData';
 import { usePinnedBar } from '../../hooks/usePinnedBar';
 import { usePredictions } from '../../hooks/usePredictions';
 import { useShare } from '../../hooks/useShare';
-import { useViewport } from '../../hooks/useViewport';
+import type { useViewport } from '../../hooks/useViewport';
 import { useVote } from '../../hooks/useVote';
 import { cx } from '../../lib/cx';
 import { status } from '../../lib/status';
-import ty from '../../styles/type.module.css';
 import { Footer } from '../common/Footer';
 import { StatusBar } from '../common/StatusBar';
 import { VoteButton } from '../common/VoteButton';
 import { VoteSheet } from '../common/VoteSheet';
 import { CrowdLine } from './CrowdLine';
+import { GoalBanner } from './GoalBanner';
 import { MatchesPanel } from './MatchesPanel';
 import { PinnedVerdictBar } from './PinnedVerdictBar';
 import { ShareSheet } from './ShareSheet';
@@ -30,19 +31,37 @@ import { VerdictDetails } from './VerdictDetails';
 import { VerdictHero, type VerdictState } from './VerdictHero';
 
 /** Página de um time: o veredito, a tabela e os jogos com palpites. */
-export function TeamPage({ slug }: { slug: TeamSlug }) {
+interface Props {
+  slug: TeamSlug;
+  data: ReturnType<typeof useMatchData>;
+  real: SimulationResult | null;
+  liveGoals: ReturnType<typeof useLiveGoals>;
+  viewport: ReturnType<typeof useViewport>;
+  beforeDataUpdateRef: RefObject<() => void>;
+}
+
+export function TeamPage({
+  slug,
+  data: { raw, err, now, P },
+  real,
+  liveGoals: { goalTeams, goalMatches, goalEvents, dismissEvent, muted, toggleMute },
+  viewport: { width, mobile, wide },
+  beforeDataUpdateRef,
+}: Props) {
   const team = TEAMS[slug];
   const rootRef = useRef<HTMLDivElement>(null);
   const heroRef = useRef<HTMLElement>(null);
   const captureRows = useFlipRows(rootRef);
-  const { raw, err, now, P } = useMatchData(team, captureRows);
-  const goalTeams = useLiveGoals(raw);
-  const { width, mobile, wide } = useViewport();
+  useLayoutEffect(() => {
+    beforeDataUpdateRef.current = captureRows;
+    return () => {
+      beforeDataUpdateRef.current = null;
+    };
+  }, [beforeDataUpdateRef, captureRows]);
   const { predictions, isSim, actions } = usePredictions(captureRows);
   const [round, setRound] = useState<number | null>(null);
 
   const gid = P?.gid ?? null;
-  const real = useMemo(() => (P ? simulate(P, {}) : null), [P]);
   const res = useMemo(
     () => (!P ? null : isSim ? simulate(P, predictions) : real),
     [P, isSim, predictions, real],
@@ -65,14 +84,16 @@ export function TeamPage({ slug }: { slug: TeamSlug }) {
     document.getElementById('jogos')?.scrollIntoView({ behavior: 'smooth' });
   };
 
+  const goMatch = (matchId: number, matchRound: number) => {
+    setRound(matchRound);
+    requestAnimationFrame(() => {
+      const target = document.querySelector(`[data-match="${matchId}"]`) ?? document.getElementById('jogos');
+      target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  };
+
   return (
-    <div
-      ref={rootRef}
-      data-theme="dark"
-      data-font="archivo"
-      class={ty.page}
-      style={{ '--accent': team.accent }}
-    >
+    <div ref={rootRef}>
       <StatusBar
         dot={st.dot}
         text={!(mobile && isSim && bandOut) && st.text}
@@ -109,6 +130,8 @@ export function TeamPage({ slug }: { slug: TeamSlug }) {
           failed={failed}
           mobile={mobile}
           goalTeams={goalTeams}
+          muted={muted}
+          onToggleMute={toggleMute}
         />
         <MatchesPanel
           P={P}
@@ -116,12 +139,22 @@ export function TeamPage({ slug }: { slug: TeamSlug }) {
           onRound={setRound}
           predictions={predictions}
           actions={actions}
+          goalMatches={goalMatches}
           mobile={mobile}
           wide={wide}
+          now={now}
         />
       </main>
 
       <Footer currentSlug={slug} />
+
+      <GoalBanner
+        events={goalEvents}
+        pin={pin}
+        mobile={mobile}
+        onGoMatch={goMatch}
+        onDismiss={dismissEvent}
+      />
 
       {pin && v && (
         <PinnedVerdictBar

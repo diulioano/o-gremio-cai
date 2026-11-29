@@ -38,6 +38,201 @@
     filter: none;
   }
 }
+@keyframes goalflashBad {
+  0% {
+    box-shadow: inset 0 0 0 2px var(--danger);
+    filter: brightness(1.25);
+  }
+  40% {
+    box-shadow: inset 0 0 0 2px var(--danger);
+    filter: brightness(1.14);
+  }
+  100% {
+    box-shadow: inset 0 0 0 0 transparent;
+    filter: none;
+  }
+}
+@keyframes scorepop {
+  0% {
+    transform: scale(1);
+  }
+  30% {
+    transform: scale(1.45);
+  }
+  65% {
+    transform: scale(0.94);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes toastin {
+  0% {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes tvBarIn {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+  8%,
+  89% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+}
+@keyframes digitRoll {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(1.25);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes tvRail {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+@keyframes stingerOldScore {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes stingerWipe {
+  0%,
+  5% {
+    opacity: 0;
+    transform: translateX(-102%);
+  }
+  14%,
+  74% {
+    opacity: 1;
+    transform: none;
+  }
+  86%,
+  100% {
+    opacity: 0;
+    transform: translateX(102%);
+  }
+}
+@keyframes stingerCameo {
+  from {
+    opacity: 0;
+    transform: translateY(6px) rotate(-8deg) scale(0.82);
+  }
+  48% {
+    opacity: 1;
+    transform: translateY(-2px) rotate(3deg) scale(1.05);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes stingerSlump {
+  0% {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.86);
+  }
+  42% {
+    opacity: 1;
+    transform: translateY(2px) rotate(-6deg) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes stingerShot {
+  0% {
+    opacity: 0;
+    transform: translate(-21px, 6px) rotate(-135deg) scale(0.72);
+  }
+  15% {
+    opacity: 1;
+    transform: translate(-13px, -3px) rotate(-78deg) scale(0.88);
+  }
+  30% {
+    transform: translate(2px, 0) rotate(8deg) scale(0.9, 1.08);
+  }
+  46% {
+    transform: translate(4px, 1px) rotate(18deg) scale(1.03, 0.98);
+  }
+  70% {
+    transform: translate(-1px, 2px) rotate(5deg);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes stingerSig {
+  from {
+    transform: translate(var(--entry-x, -36px), var(--entry-y, 16px)) rotate(var(--turn, -12deg)) scale(0.7);
+    opacity: 0;
+  }
+  24% {
+    transform: translate(0, 0) rotate(0) scale(1.06);
+    opacity: 0.95;
+  }
+  to {
+    transform: none;
+    opacity: 0.5;
+  }
+}
+@keyframes stingerWord {
+  from {
+    opacity: 0;
+    transform: translateX(-10px) scale(0.82);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes netBulge {
+  0% {
+    transform: scaleX(1) skewY(0deg);
+  }
+  30% {
+    transform: scaleX(1.24) skewY(-6deg);
+  }
+  62% {
+    transform: scaleX(0.94) skewY(3deg);
+  }
+  100% {
+    transform: scaleX(1) skewY(0deg);
+  }
+}
+@keyframes tickerSpin {
+  0% {
+    transform: scale(0.4) rotate(-180deg);
+    opacity: 0;
+  }
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
 @keyframes shimmer {
   50% {
     opacity: 0.45;

@@ -23,6 +23,8 @@ export interface FdResponse {
     matchday: number;
     status: string;
     utcDate: string;
+    /** minuto corrente (a fonte só manda em jogo ao vivo, e nem sempre) */
+    minute?: number | string | null;
     homeTeam: FdTeam;
     awayTeam: FdTeam;
     score?: {
@@ -80,6 +82,7 @@ export function slim(raw: FdResponse): DataPayload {
         (ft?.home == null || ft.away == null) &&
         ht?.home != null &&
         ht.away != null;
+      const min = LIVE_STATUSES.has(m.status) ? Number.parseInt(String(m.minute ?? ''), 10) : NaN;
       return {
         id: m.id,
         md: m.matchday,
@@ -89,6 +92,7 @@ export function slim(raw: FdResponse): DataPayload {
         a: team(m.awayTeam),
         hs: useHt ? ht.home : (ft?.home ?? null),
         as: useHt ? ht.away : (ft?.away ?? null),
+        ...(min > 0 ? { min } : {}),
       };
     }),
   };

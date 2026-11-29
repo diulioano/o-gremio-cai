@@ -23,7 +23,12 @@ export async function refresh(env: Env, t: number): Promise<void> {
   }
   next.fetchedAt = t;
 
-  const changed = !snap || JSON.stringify(snap.matches) !== JSON.stringify(next.matches);
+  // o minuto de jogo muda todo minuto: não conta como mudança, senão cada minuto ao vivo viraria uma gravação.
+  // A página projeta o minuto a partir de `fetchedAt`, então o valor guardado no último pulso continua valendo.
+  const changed = !snap || matchesKey(snap) !== matchesKey(next);
   const beat = isLiveWindow(next.matches, t) ? HEARTBEAT_LIVE_MS : HEARTBEAT_IDLE_MS;
   if (changed || t - snap.fetchedAt >= beat) await env.CACHE.put(CACHE_KEY, JSON.stringify(next));
 }
+
+const matchesKey = (d: DataPayload): string =>
+  JSON.stringify(d.matches, (k, v: unknown) => (k === 'min' ? undefined : v));

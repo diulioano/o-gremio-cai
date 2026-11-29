@@ -1,6 +1,7 @@
 import { games, roundRange } from '../../../domain/format';
 import { missingIn, type Predictions } from '../../../domain/predictions';
 import type { Prepared } from '../../../domain/prepare';
+import type { MatchGoalMark } from '../../hooks/useLiveGoals';
 import type { PredictionActions } from '../../hooks/usePredictions';
 import { cx } from '../../lib/cx';
 import ty from '../../styles/type.module.css';
@@ -16,12 +17,25 @@ interface Props {
   onRound: (r: number) => void;
   predictions: Predictions;
   actions: PredictionActions;
+  goalMatches?: ReadonlyMap<number, MatchGoalMark>;
   mobile: boolean;
   wide: boolean;
+  /** relógio da página, para o minuto dos jogos ao vivo */
+  now: number;
 }
 
 /** Jogos por rodada, com os palpites e os atalhos de sorteio. */
-export function MatchesPanel({ P, round, onRound, predictions, actions, mobile, wide }: Props) {
+export function MatchesPanel({
+  P,
+  round,
+  onRound,
+  predictions,
+  actions,
+  goalMatches,
+  mobile,
+  wide,
+  now,
+}: Props) {
   const gid = P?.gid ?? null;
   const isSelf = (g: { home: number; away: number }) => Number(g.home === gid || g.away === gid);
   // jogos do time da página primeiro, depois por horário
@@ -118,7 +132,9 @@ export function MatchesPanel({ P, round, onRound, predictions, actions, mobile, 
                 predictions={predictions}
                 actions={actions}
                 roundMissing={roundMissing > 0}
+                goal={goalMatches?.get(g.id) ?? null}
                 mobile={mobile}
+                now={now}
               />
             ))}
         </div>

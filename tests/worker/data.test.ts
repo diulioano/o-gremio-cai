@@ -141,6 +141,20 @@ describe('getData', () => {
 });
 
 describe('slim', () => {
+  it('guarda o minuto de jogo só quando ao vivo e informado', () => {
+    const base = fd.matches[0];
+    if (!base) throw new Error('missing fixture match');
+    const out = slim({
+      matches: [
+        { ...base, id: 1, status: 'IN_PLAY', minute: 37 },
+        { ...base, id: 2, status: 'IN_PLAY', minute: '45' },
+        { ...base, id: 3, status: 'IN_PLAY', minute: null },
+        { ...base, id: 4, status: 'FINISHED', minute: 90 },
+      ],
+    }).matches;
+    expect(out.map((m) => m.min)).toEqual([37, 45, undefined, undefined]);
+  });
+
   it('usa shortName ou name e o placar fullTime', () => {
     const m = slim(fd).matches[0];
     expect(m).toEqual({

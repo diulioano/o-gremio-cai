@@ -181,4 +181,16 @@ describe('um dia de rodada inteiro (SC-002, SC-003)', () => {
     expect(k.puts()).toBeLessThan(700);
     expect(k.saved()?.matches.every((m) => m.status === 'FINISHED')).toBe(true);
   });
+
+  it('ao vivo: só o minuto de jogo mudou → não grava (o cliente projeta o minuto)', async () => {
+    const live = (minute: number): FdResponse => ({
+      matches: [{ ...fdMatch(1, '2026-11-01T19:00:00Z', 'IN_PLAY', 1), minute }],
+    });
+    const snap = snapshot(live(20), KICKOFF + 20 * MIN);
+    expect(snap.matches[0]?.min).toBe(20);
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json(live(22)));
+    const k = fakeEnv('t', snap);
+    await refresh(k.env, KICKOFF + 22 * MIN);
+    expect(k.puts()).toBe(0);
+  });
 });

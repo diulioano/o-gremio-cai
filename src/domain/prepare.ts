@@ -11,6 +11,10 @@ export interface Match {
   away: number;
   status: MatchStatus;
   postponed: boolean;
+  /** ao vivo, no intervalo */
+  paused: boolean;
+  /** minuto informado pela fonte e o instante a que ele se refere (para projetar o relógio) */
+  clock: { min: number; at: number } | null;
   homeGoals: number | null;
   awayGoals: number | null;
   utc: string;
@@ -77,6 +81,8 @@ export function prepare(d: DataPayload, team: Pick<Team, 'id' | 'code'> | null):
       away: m.a.id,
       status: status === 'fin' && (m.hs == null || m.as == null) ? 'fut' : status,
       postponed: m.status === 'POSTPONED',
+      paused: m.status === 'PAUSED',
+      clock: m.min != null ? { min: m.min, at: d.fetchedAt } : null,
       homeGoals: m.hs,
       awayGoals: m.as,
       utc: m.utc,

@@ -1,8 +1,7 @@
-import { useMemo } from 'preact/hooks';
-import { simulate } from '../../../domain/simulate';
+import type { SimulationResult } from '../../../domain/simulate';
 import { homeCards } from '../../../domain/verdict';
-import { useMatchData } from '../../hooks/useMatchData';
-import { useViewport } from '../../hooks/useViewport';
+import type { useMatchData } from '../../hooks/useMatchData';
+import type { useViewport } from '../../hooks/useViewport';
 import { useVote } from '../../hooks/useVote';
 import { cx } from '../../lib/cx';
 import { status } from '../../lib/status';
@@ -20,11 +19,14 @@ import { Z4Divider } from './Z4Divider';
 
 // Página inicial: quem cairia hoje (SIM) em destaque, a linha do Z4 e, abaixo, quem escapa (NÃO).
 // Dentro de cada grupo, do mais ameaçado para o menos. Sempre pela tabela real.
-export function HomePage() {
-  const { raw, err, now, P } = useMatchData(null);
-  const { width, mobile } = useViewport();
+interface Props {
+  data: ReturnType<typeof useMatchData>;
+  real: SimulationResult | null;
+  viewport: ReturnType<typeof useViewport>;
+}
+
+export function HomePage({ data: { raw, err, now, P }, real, viewport: { width, mobile } }: Props) {
   const vote = useVote();
-  const real = useMemo(() => (P ? simulate(P, {}) : null), [P]);
   const hasLive = !!real && Object.keys(real.live).length > 0;
   const hasPal = Object.keys(loadPredictions()).length > 0;
   const cards = P && real ? homeCards(P, real) : [];
@@ -38,7 +40,7 @@ export function HomePage() {
   const st = status(raw, err, now, P);
 
   return (
-    <div data-theme="dark" data-font="archivo" class={cx(ty.page, mobile && s.mobile)}>
+    <div class={cx(mobile && s.mobile)}>
       <StatusBar dot={st.dot} text={st.text} />
       <section class={s.hero}>
         <h1 class={cx(ty.head, s.title)}>

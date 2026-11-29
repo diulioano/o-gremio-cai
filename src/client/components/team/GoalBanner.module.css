@@ -1,0 +1,156 @@
+.stack {
+  position: fixed;
+  top: 44px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: calc(100% - 16px);
+  max-width: 540px;
+  z-index: 35;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: none;
+  transition: top 0.2s ease-out;
+}
+
+/* abaixo da PinnedVerdictBar quando ela está no topo (44px + 52px + 8px) */
+.belowPin {
+  top: 104px;
+}
+
+.bar {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  border-radius: 7px;
+  border: 1px solid #28374b;
+  background: linear-gradient(180deg, #121a26 0%, #0d131c 100%);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+}
+
+.good {
+  --pill-bg: var(--safe);
+  --pill-fg: #07120c;
+}
+
+.bad {
+  --pill-bg: var(--danger);
+  --pill-fg: #ffffff;
+}
+
+.neutral {
+  --pill-bg: var(--surface-2);
+  --pill-fg: var(--text);
+}
+
+.body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  text-align: left;
+}
+
+button.body {
+  cursor: pointer;
+}
+
+.mobile .body {
+  gap: 8px;
+  padding: 8px 8px 8px 10px;
+}
+
+.badge {
+  flex: none;
+  padding: 3px 7px;
+  border-radius: 3px;
+  background: var(--pill-bg);
+  color: var(--pill-fg);
+  font-size: 0.68rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  line-height: 1;
+}
+
+.ball {
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+
+.score {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-muted);
+}
+
+.mobile .score {
+  font-size: 0.82rem;
+}
+
+.scorer {
+  color: var(--text);
+  font-weight: 800;
+}
+
+.num {
+  display: inline-block;
+  padding: 1px 7px;
+  margin: 0 2px;
+  border-radius: 4px;
+  background: #1a2433;
+  border: 1px solid #2b3a4e;
+  color: var(--text);
+  font-weight: 900;
+}
+
+.impact {
+  flex: none;
+  font-size: 0.72rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--pill-bg);
+  white-space: nowrap;
+}
+
+.neutral .impact {
+  color: var(--text-muted);
+}
+
+.extra {
+  flex: none;
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: var(--surface-2);
+  color: var(--text-muted);
+}
+
+.close {
+  width: 34px;
+  height: 36px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-left: 1px solid #1d2735;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.close:hover {
+  color: var(--text);
+}

@@ -1,13 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { isLiveWindow, POLL_MS } from '../../domain/live';
+import { HEARTBEAT_IDLE_MS, isLiveWindow, POLL_MS } from '../../domain/live';
 import { prepare } from '../../domain/prepare';
 import type { DataError, DataPayload } from '../../shared/api';
 import type { Team } from '../../shared/teams';
 import { loadCachedData, saveCachedData } from '../lib/storage';
-
-/** Busca de novo só com jogo ao vivo e a aba visível: aba parada ou dia sem jogo não gasta requisição. */
-const shouldPoll = (d: DataPayload | null) =>
-  !!d && document.visibilityState === 'visible' && isLiveWindow(d.matches, Date.now());
 
 /** Dados da API (com cópia no localStorage para quando cair a conexão) e um relógio de minuto em minuto. */
 export function useMatchData(team: Team | null, onBeforeUpdate?: () => void) {
@@ -22,12 +18,17 @@ export function useMatchData(team: Team | null, onBeforeUpdate?: () => void) {
   }, [onBeforeUpdate]);
 
   useEffect(() => {
+    let lastAttempt = 0;
+    let inFlight = false;
     const show = (d: DataPayload) => {
       if (rawRef.current) beforeRef.current?.();
       rawRef.current = d;
       setRaw(d);
     };
     const load = () => {
+      if (inFlight) return;
+      inFlight = true;
+      lastAttempt = Date.now();
       fetch('/api/data', { cache: 'no-cache' })
         .then((r) => r.json() as Promise<DataPayload | DataError>)
         .then((d) => {
@@ -42,15 +43,21 @@ export function useMatchData(team: Team | null, onBeforeUpdate?: () => void) {
           if (rawRef.current) return;
           const d = loadCachedData();
           if (d) show(d);
+        })
+        .finally(() => {
+          inFlight = false;
         });
     };
     load();
     const t = setInterval(() => {
-      setNow(Date.now());
-      if (shouldPoll(rawRef.current)) load();
+      const time = Date.now();
+      setNow(time);
+      if (document.visibilityState !== 'visible') return;
+      const data = rawRef.current;
+      if (!data || isLiveWindow(data.matches, time) || time - lastAttempt >= HEARTBEAT_IDLE_MS) load();
     }, POLL_MS);
     const onVisible = () => {
-      if (shouldPoll(rawRef.current)) load();
+      if (document.visibilityState === 'visible') load();
     };
     document.addEventListener('visibilitychange', onVisible);
     return () => {

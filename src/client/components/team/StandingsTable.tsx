@@ -18,6 +18,8 @@ interface Props {
   mobile: boolean;
   /** times que acabaram de marcar gol no polling ao vivo */
   goalTeams?: ReadonlySet<number>;
+  muted?: boolean;
+  onToggleMute?: () => void;
 }
 
 const PRE_LIBERTADORES = 'color-mix(in srgb, var(--accent) 45%, #06223a)';
@@ -68,7 +70,17 @@ function rows(
 }
 
 /** Classificação completa, com a faixa da zona, a % de queda e as setas do modo simulação. */
-export function StandingsTable({ res, real, gid, isSim, failed, mobile, goalTeams }: Props) {
+export function StandingsTable({
+  res,
+  real,
+  gid,
+  isSim,
+  failed,
+  mobile,
+  goalTeams,
+  muted,
+  onToggleMute,
+}: Props) {
   const hasLive = !!res && Object.keys(res.live).length > 0;
   const note = isSim
     ? hasLive
@@ -81,12 +93,40 @@ export function StandingsTable({ res, real, gid, isSim, failed, mobile, goalTeam
     <section id="classificacao" class={cx(s.section, mobile && s.mobile)}>
       <div class={ty.sectionHeader}>
         <h2 class={cx(ty.h2, mobile && ty.h2Mobile)}>Classificação</h2>
-        <span class={cx(ty.note, hasLive && s.liveNote)}>
-          {hasLive && (
-            <span class={s.liveDot} style={{ animation: 'livedot 1.2s ease-in-out infinite' }}></span>
+        <div class={s.headRight}>
+          {hasLive && onToggleMute && (
+            <button
+              type="button"
+              class={cx(s.muteBtn, muted && s.muted)}
+              aria-pressed={!muted}
+              aria-label={muted ? 'Ativar som de gol' : 'Silenciar som de gol'}
+              title={muted ? 'Ativar som de gol' : 'Silenciar som de gol'}
+              onClick={onToggleMute}
+            >
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+              >
+                <path d="M11 5L6 9H2v6h4l5 4V5z" />
+                {muted ? (
+                  <path d="M23 9l-6 6M17 9l6 6" />
+                ) : (
+                  <path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a9.5 9.5 0 0 1 0 14" />
+                )}
+              </svg>
+            </button>
           )}
-          {note}
-        </span>
+          <span class={cx(ty.note, hasLive && s.liveNote)}>
+            {hasLive && (
+              <span class={s.liveDot} style={{ animation: 'livedot 1.2s ease-in-out infinite' }}></span>
+            )}
+            {note}
+          </span>
+        </div>
       </div>
       <div role="table" aria-label="Classificação do campeonato" class={s.table}>
         <div role="row" class={cx(rs.grid, mobile && rs.mobile, s.head)}>

@@ -35,6 +35,8 @@ export interface SlimMatch {
   hs: number | null;
   /** gols do visitante */
   as: number | null;
+  /** minuto de jogo informado pela fonte no instante `fetchedAt` (só em jogo ao vivo, e só quando a fonte informa) */
+  min?: number;
 }
 
 export interface DataPayload {

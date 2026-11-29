@@ -1,7 +1,16 @@
 // Lista única de times (src/shared/teams.ts) e a regra de cor da constituição (princípio I).
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { TEAMS, TEAM_SLUGS, ask, isTeamSlug } from '../../src/shared/teams';
+import { PORTRAITS, PRINTS, SIGNATURES } from '../../src/client/lib/clubArt';
+import type { DataPayload } from '../../src/shared/api';
+import {
+  SERIE_A_VISUALS,
+  TEAMS,
+  TEAM_SLUGS,
+  ask,
+  isTeamSlug,
+  resolveClubVisual,
+} from '../../src/shared/teams';
 
 function hsl(hex: string): { h: number; s: number } {
   const n = parseInt(hex.slice(1), 16);
@@ -51,5 +60,29 @@ describe('TEAMS', () => {
     expect(isTeamSlug('flamengo')).toBe(false);
     expect(isTeamSlug('toString')).toBe(false);
     expect(isTeamSlug(undefined)).toBe(false);
+  });
+
+  it('cobre os 20 clubes da Série A com mascote, estampa e assinatura próprios', () => {
+    expect(SERIE_A_VISUALS).toHaveLength(20);
+    const mascots = new Set(SERIE_A_VISUALS.map((c) => c.mascot));
+    expect(mascots.size).toBe(20);
+    for (const c of SERIE_A_VISUALS) {
+      expect(PORTRAITS[c.mascot].length).toBeGreaterThan(80);
+      expect(PRINTS[c.mascot]).toHaveLength(5);
+      expect(SIGNATURES[c.mascot]).toHaveLength(4);
+    }
+
+    // Todos os 20 clubes do campeonato resolvem para sua arte exclusiva
+    const demo = JSON.parse(readFileSync('tests/domain/fixtures/demo-payload.json', 'utf8')) as DataPayload;
+    const seen = new Map<number, string>();
+    for (const m of demo.matches) {
+      if (m.h.id != null) seen.set(m.h.id, m.h.name);
+      if (m.a.id != null) seen.set(m.a.id, m.a.name);
+    }
+    expect(seen.size).toBe(20);
+    for (const [id, name] of seen) {
+      expect(resolveClubVisual(id, name), `${name} (${id})`).not.toBeNull();
+    }
+    expect(resolveClubVisual(999999, 'Visitante Desconhecido')).toBeNull();
   });
 });
